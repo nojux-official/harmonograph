@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import HarmonographCanvas from '@/components/HarmonographCanvas.vue';
 import HarmonographControls from '@/components/HarmonographControls.vue';
+import HarmonographTraceControls from '@/components/HarmonographTraceControls.vue';
 </script>
 
 <template>
@@ -17,6 +18,7 @@ import HarmonographControls from '@/components/HarmonographControls.vue';
             <div class="columns is-variable is-3">
                 <div class="column is-two-thirds">
                     <HarmonographCanvas />
+                    <HarmonographTraceControls />
                 </div>
                 <div class="column">
                     <HarmonographControls />

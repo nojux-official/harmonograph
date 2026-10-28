@@ -147,7 +147,7 @@ function queueStaticRender(draft: boolean) {
  */
 function scheduleParamRender() {
     if (store.animating) {
-        renderAnimated();
+        renderAnimated(store.animationDirection);
         return;
     }
     if (refineTimer !== null) clearTimeout(refineTimer);
@@ -159,7 +159,7 @@ function scheduleParamRender() {
 }
 
 /** Replays the figure segment-by-segment so you can watch it turn (the video's sweep). */
-function renderAnimated() {
+function renderAnimated(direction: 1 | -1 = store.animationDirection) {
     if (renderRaf) {
         cancelAnimationFrame(renderRaf);
         renderRaf = 0;
@@ -191,29 +191,34 @@ function renderAnimated() {
     const perFrame = Math.max(1, Math.ceil(total / frames));
     let drawn = Math.min(total, Math.floor(total * store.traceProgress));
 
-    for (let i = 0; i < drawn; i++) {
-        const x = cx + points[i * 2]! * scale;
-        const y = cy - points[i * 2 + 1]! * scale;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-    }
-    if (drawn > 0) ctx.stroke();
-    if (drawn >= total) return;
+    const drawSegment = (count: number) => {
+        // Reverse playback needs to remove the last segment, so redraw the
+        // current prefix instead of extending the existing canvas path.
+        if (direction === -1) {
+            drawFigure(points, count);
+            return;
+        }
 
-    const step = () => {
-        const end = Math.min(total, drawn + perFrame);
-        for (let i = drawn; i < end; i++) {
+        for (let i = 0; i < count; i++) {
             const x = cx + points[i * 2]! * scale;
             const y = cy - points[i * 2 + 1]! * scale;
             if (i === 0) ctx.moveTo(x, y);
             else ctx.lineTo(x, y);
         }
-        // Canvas keeps the current path until it is stroked. Paint each chunk
-        // so the trace is visible while the animation is running.
         ctx.stroke();
-        drawn = end;
+    };
+
+    if (drawn > 0) drawSegment(drawn);
+    if ((direction === 1 && drawn >= total) || (direction === -1 && drawn <= 0)) return;
+
+    const step = () => {
+        drawn = direction === 1
+            ? Math.min(total, drawn + perFrame)
+            : Math.max(0, drawn - perFrame);
+        drawSegment(drawn);
         store.setTraceProgress(drawn / total);
-        rafId = drawn < total ? requestAnimationFrame(step) : 0;
+        const finished = direction === 1 ? drawn >= total : drawn <= 0;
+        rafId = finished ? 0 : requestAnimationFrame(step);
     };
 
     rafId = requestAnimationFrame(step);
@@ -244,11 +249,14 @@ watch(() => store.traceProgress, (progress) => {
 });
 watch(() => store.animating, (on) => {
     if (on) {
-        renderAnimated();
+        renderAnimated(store.animationDirection);
         return;
     }
     cancelAnimation();
     renderProgress(store.traceProgress);
+});
+watch(() => store.animationDirection, (direction) => {
+    if (store.animating) renderAnimated(direction);
 });
 </script>
 
