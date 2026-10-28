@@ -11,13 +11,29 @@ const canvasRef = ref<HTMLCanvasElement | null>(null);
 const LINE_COLOR = '#7ce7d4';
 const AXIS_COLOR = 'rgba(148, 163, 184, 0.30)';
 
+/** Max total points for the low-density "draft" stroke shown while dragging. */
+const DRAFT_MAX_STEPS = 40960;
+/** Pause (ms) after the last parameter change before redrawing at full resolution. */
+const REFINE_DELAY_MS = 200;
+
 let rafId = 0;
+let renderRaf = 0;
+let refineTimer: ReturnType<typeof setTimeout> | null = null;
 let resizeObserver: ResizeObserver | null = null;
 
+/** Stops any running sweep and drops pending static-render work. */
 function cancelAnimation() {
     if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = 0;
+    }
+    if (renderRaf) {
+        cancelAnimationFrame(renderRaf);
+        renderRaf = 0;
+    }
+    if (refineTimer !== null) {
+        clearTimeout(refineTimer);
+        refineTimer = null;
     }
 }
 
@@ -65,13 +81,22 @@ function scaleFor(): number {
     return (minSide / 2 - 10) / maxRadius(store.params);
 }
 
-/** Draws the complete figure in a single stroke. */
-function renderFull() {
-    cancelAnimation();
+/**
+ * Draft figures sample less densely but are visually identical at display
+ * scale — the points were sub-pixel apart anyway — so slider drags stay
+ * responsive, and a full-resolution pass follows once the user stops.
+ */
+function sampleFor(draft: boolean): Float32Array {
+    const params = store.params;
+    if (!draft) return sampleHarmonograph(params);
+    const perSecond = Math.max(1, Math.floor(DRAFT_MAX_STEPS / Math.max(1, params.tMax)));
+    return sampleHarmonograph({ ...params, stepsPerSecond: Math.min(params.stepsPerSecond, perSecond) });
+}
+
+/** Draws an already-sampled figure in a single stroke. */
+function drawFigure(points: Float32Array) {
     const ctx = prepContext();
     if (!ctx) return;
-
-    const points = sampleHarmonograph(store.params);
     if (points.length < 4) return;
 
     const dpr = window.devicePixelRatio || 1;
@@ -92,13 +117,53 @@ function renderFull() {
     ctx.stroke();
 }
 
+/** Coalesces static redraws to at most one per animation frame. */
+function queueStaticRender(draft: boolean) {
+    if (renderRaf) return;
+    renderRaf = requestAnimationFrame(() => {
+        renderRaf = 0;
+        if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+        }
+        drawFigure(sampleFor(draft));
+    });
+}
+
+/**
+ * Parameter change: paint a cheap draft immediately (rAF-coalesced so a burst
+ * of slider events costs one draw), then refine to full resolution once the
+ * user pauses.
+ */
+function scheduleParamRender() {
+    if (store.animating) {
+        renderAnimated();
+        return;
+    }
+    if (refineTimer !== null) clearTimeout(refineTimer);
+    queueStaticRender(true);
+    refineTimer = setTimeout(() => {
+        refineTimer = null;
+        if (!store.animating) queueStaticRender(false);
+    }, REFINE_DELAY_MS);
+}
+
 /** Replays the figure segment-by-segment so you can watch it turn (the video's sweep). */
 function renderAnimated() {
+    if (renderRaf) {
+        cancelAnimationFrame(renderRaf);
+        renderRaf = 0;
+    }
+    if (refineTimer !== null) {
+        clearTimeout(refineTimer);
+        refineTimer = null;
+    }
     cancelAnimation();
+
     const ctx = prepContext();
     if (!ctx) return;
 
-    const points = sampleHarmonograph(store.params);
+    const points = sampleFor(true);
     const total = points.length / 2;
     if (total < 2) return;
 
@@ -131,18 +196,14 @@ function renderAnimated() {
     rafId = requestAnimationFrame(step);
 }
 
-function render() {
-    store.animating ? renderAnimated() : renderFull();
-}
-
 onMounted(() => {
     fitCanvas();
-    render();
+    queueStaticRender(false);
 
     if (typeof ResizeObserver !== 'undefined' && wrapRef.value) {
         resizeObserver = new ResizeObserver(() => {
             fitCanvas();
-            render();
+            scheduleParamRender();
         });
         resizeObserver.observe(wrapRef.value);
     }
@@ -154,8 +215,10 @@ onBeforeUnmount(() => {
     resizeObserver = null;
 });
 
-watch(() => store.params, render, { deep: true });
-watch(() => store.animating, render);
+watch(() => store.params, scheduleParamRender, { deep: true });
+watch(() => store.animating, (on) => {
+    on ? renderAnimated() : scheduleParamRender();
+});
 </script>
 
 <template>
