@@ -16,7 +16,8 @@ const props = defineProps<{
 
 const notificationStore = useNotificationStore()
 
-function deleteHandler(id: number){
+function deleteHandler(id: number | undefined){
+    if(id === undefined) return
     if(notificationStore.findItemById(id))
     {
         notificationStore.deleteItem(id)

@@ -8,7 +8,7 @@ const route = useRoute();
 
 <template>
     <Navigation />
-    <RouterView :key="route.path" />
+    <RouterView/>
     <Notification_list class="notification-container" />
 </template>
 

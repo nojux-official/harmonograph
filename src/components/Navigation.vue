@@ -28,23 +28,9 @@ const toggleMenu = () => {
     
       <div class="navbar-menu" :class="{ 'is-active': isActive }">
         <div class="navbar-start">
-    
-          <a class="navbar-item" href="/products">
-            Products
+          <a class="navbar-item" href="/">
+            Harmonograph
           </a>
-    
-        </div>
-        <div class="navbar-end">
-          <div class="navbar-item">
-            <div class="buttons">
-              <a class="button is-light" href="/auth/register">
-                <strong>Sign up</strong>
-              </a>
-              <a class="button is-light" href="/auth/login">
-                Log in
-              </a>
-            </div>
-          </div>
         </div>
       </div>
     </nav>
