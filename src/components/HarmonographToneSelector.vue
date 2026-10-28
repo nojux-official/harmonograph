@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useHarmonographStore } from '@/stores/harmonograph';
 import NumericValueEditor from '@/components/NumericValueEditor.vue';
 
@@ -42,11 +42,26 @@ const nearestNote = (frequency: number) => {
 const noteIsActive = (frequency: number, noteFrequency: number) =>
     Math.abs(frequency - noteFrequency) < 0.01;
 
+const ratioSource = ref<ToneKey>('freq1');
+const ratioNumerator = ref(3);
+const ratioDenominator = ref(2);
+const ratioError = ref('');
+
 const setTone = (key: ToneKey, frequency: number) => {
     store.setParam(key, frequency);
 };
 
+const applyExactRatio = () => {
+    const applied = store.setExactRatio(
+        ratioSource.value,
+        ratioNumerator.value,
+        ratioDenominator.value
+    );
 
+    ratioError.value = applied
+        ? ''
+        : 'Use positive whole numbers that keep both tones between 20 and 20,000 Hz.';
+};
 </script>
 
 <template>
@@ -111,6 +126,56 @@ const setTone = (key: ToneKey, frequency: number) => {
         </section>
     </fieldset>
 
+    <section class="exact-ratio" aria-labelledby="exact-ratio-heading">
+        <h2 id="exact-ratio-heading" class="is-size-6 has-text-weight-semibold">Set an exact ratio</h2>
+        <p class="is-size-7 has-text-grey mb-3">
+            Keep one tone fixed and set the other automatically.
+        </p>
+
+        <div class="field">
+            <label class="label is-size-7" for="ratio-source">Keep fixed</label>
+            <div class="select is-fullwidth">
+                <select id="ratio-source" v-model="ratioSource">
+                    <option value="freq1">First tone</option>
+                    <option value="freq2">Second tone</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="ratio-inputs">
+            <div class="field">
+                <label class="label is-size-7" for="ratio-numerator">Numerator</label>
+                <input
+                    id="ratio-numerator"
+                    v-model.number="ratioNumerator"
+                    class="input"
+                    type="number"
+                    min="1"
+                    max="64"
+                    step="1"
+                />
+            </div>
+            <span class="ratio-separator" aria-hidden="true">:</span>
+            <div class="field">
+                <label class="label is-size-7" for="ratio-denominator">Denominator</label>
+                <input
+                    id="ratio-denominator"
+                    v-model.number="ratioDenominator"
+                    class="input"
+                    type="number"
+                    min="1"
+                    max="64"
+                    step="1"
+                />
+            </div>
+        </div>
+
+        <button class="button is-info is-small" type="button" @click="applyExactRatio">
+            Apply {{ ratioNumerator }}:{{ ratioDenominator }}
+        </button>
+        <p v-if="ratioError" class="help is-danger">{{ ratioError }}</p>
+    </section>
+
 </template>
 
 <style scoped>
@@ -126,6 +191,29 @@ const setTone = (key: ToneKey, frequency: number) => {
 
 .tone-card + .tone-card {
     margin-top: 1.25rem;
+}
+
+.exact-ratio {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--bulma-border, #dbdbdb);
+}
+
+.ratio-inputs {
+    display: flex;
+    align-items: end;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.ratio-inputs .field {
+    flex: 1;
+    margin-bottom: 0;
+}
+
+.ratio-separator {
+    padding-bottom: 0.55rem;
+    font-weight: 600;
 }
 
 .tone-card {

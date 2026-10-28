@@ -25,6 +25,23 @@ export const useHarmonographStore = defineStore('harmonographStore', () => {
         activePreset.value = null
     }
 
+    /** Set the other tone so the two frequencies have the requested p:q ratio. */
+    function setExactRatio(source: 'freq1' | 'freq2', p: number, q: number): boolean {
+        if (!Number.isInteger(p) || !Number.isInteger(q) || p <= 0 || q <= 0 || p > 64 || q > 64) return false
+
+        const sourceFrequency = params.value[source]
+        const target = source === 'freq1'
+            ? sourceFrequency * p / q
+            : sourceFrequency * q / p
+
+        if (!Number.isFinite(target) || target < 20 || target > 20000) return false
+
+        const targetKey = source === 'freq1' ? 'freq2' : 'freq1'
+        params.value = { ...params.value, [targetKey]: target }
+        activePreset.value = null
+        return true
+    }
+
     function applyPartial(partial: Partial<HarmonographParams>) {
         params.value = { ...params.value, ...partial }
         activePreset.value = null
@@ -97,6 +114,7 @@ export const useHarmonographStore = defineStore('harmonographStore', () => {
         stepSize,
         ratio,
         setParam,
+        setExactRatio,
         applyPartial,
         applyPreset,
         reset,
