@@ -2,7 +2,6 @@
 import { useHarmonographStore } from '@/stores/harmonograph';
 
 const store = useHarmonographStore();
-const TRACE_STEP = 0.01;
 
 const seekToStart = () => {
     store.stopAnimating();
@@ -33,7 +32,7 @@ const playForward = () => {
 
 const renderAll = () => {
     store.stopAnimating();
-    store.setTraceProgress(1);
+    store.setTraceProgress(store.prerenderProgress);
 };
 
 const prerender = () => {
@@ -87,13 +86,33 @@ const prerender = () => {
                 </div>
             </div>
 
-            <div class="trace-controls step-trace-controls">
-                <button class="button is-small is-light" type="button" title="Step trace backward" aria-label="Step trace backward" @click="stepTrace(-TRACE_STEP)">
+            <div class="step-controls-row">
+                <div class="trace-controls step-trace-controls">
+                <button class="button is-small is-light" type="button" title="Step trace backward" aria-label="Step trace backward" @click="stepTrace(-store.stepSize)">
                     <fa icon="backward-step" />
                 </button>
-                <button class="button is-small is-light" type="button" title="Step trace forward" aria-label="Step trace forward" @click="stepTrace(TRACE_STEP)">
+                <button class="button is-small is-light" type="button" title="Step trace forward" aria-label="Step trace forward" @click="stepTrace(store.stepSize)">
                     <fa icon="forward-step" />
                 </button>
+                </div>
+                <div class="step-size-control">
+                    <div class="trace-progress-label">
+                        <label for="step-size">Step size</label>
+                        <span>{{ (store.stepSize * 100).toFixed(1) }} s</span>
+                    </div>
+                    <input
+                        id="step-size"
+                        class="trace-progress-slider"
+                        type="range"
+                        min="0.001"
+                        max="0.1"
+                        step="0.001"
+                        :value="store.stepSize"
+                        aria-label="Step size"
+                        title="Controls how far the step buttons move through the trace"
+                        @input="store.setStepSize(Number(($event.target as HTMLInputElement).value))"
+                    />
+                </div>
             </div>
 
             <div class="trace-progress">
@@ -184,14 +203,17 @@ const prerender = () => {
 
 .primary-controls-row {
     position: relative;
-    min-height: 2.5rem;
+    min-height: 3.25rem;
 }
 
 .primary-trace-controls {
+    align-items: center;
+    min-height: 3.25rem;
     justify-content: center;
 }
 
 .speed-control {
+    padding: 0.25rem 0;
     position: absolute;
     top: 50%;
     right: 0;
@@ -218,8 +240,34 @@ const prerender = () => {
     min-width: 2.75rem;
 }
 
-.step-trace-controls {
+.step-controls-row {
+    position: relative;
+    min-height: 2.75rem;
     margin-top: 0.5rem;
+}
+
+.step-trace-controls {
+    align-items: center;
+    min-height: 2.75rem;
+    margin-top: 0;
+}
+
+.step-size-control {
+    padding: 0.25rem 0;
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: 9rem;
+    transform: translateY(-50%);
+}
+
+.step-size-control .trace-progress-label {
+    margin-bottom: 0.1rem;
+    font-size: 0.7rem;
+}
+
+.step-size-control .trace-progress-slider {
+    width: 100%;
 }
 
 @media (max-width: 560px) {
@@ -227,7 +275,24 @@ const prerender = () => {
         min-height: 0;
     }
 
-    .speed-control {
+    .primary-trace-controls,
+    .step-trace-controls {
+        min-height: 0;
+    }
+
+    .speed-control,
+    .step-size-control {
+        position: static;
+        width: 100%;
+        margin-top: 0.5rem;
+        transform: none;
+    }
+
+    .step-controls-row {
+        min-height: 0;
+    }
+
+    .step-size-control {
         position: static;
         width: 100%;
         margin-top: 0.5rem;
