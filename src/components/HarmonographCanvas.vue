@@ -4,6 +4,12 @@ import { useHarmonographStore } from '@/stores/harmonograph';
 import { sampleHarmonograph, maxRadius } from '@/services/harmonograph';
 import type { HarmonographParams } from '@/interfaces/harmonograph';
 
+const props = withDefaults(defineProps<{
+    compact?: boolean;
+}>(), {
+    compact: false
+});
+
 const store = useHarmonographStore();
 
 const wrapRef = ref<HTMLDivElement | null>(null);
@@ -378,8 +384,12 @@ watch(() => store.prerendering, (on) => {
 </script>
 
 <template>
-    <div ref="wrapRef" class="harmonograph-wrap">
-        <canvas ref="canvasRef" class="harmonograph-canvas" aria-label="Harmonograph figure"></canvas>
+    <div ref="wrapRef" class="harmonograph-wrap" :class="{ 'is-compact': props.compact }">
+        <canvas
+            ref="canvasRef"
+            class="harmonograph-canvas"
+            :aria-label="props.compact ? 'Compact harmonograph figure' : 'Harmonograph figure'"
+        ></canvas>
     </div>
 </template>
 
@@ -390,6 +400,10 @@ watch(() => store.prerendering, (on) => {
     background: #161d2b;
     border-radius: 6px;
     overflow: hidden;
+}
+
+.harmonograph-wrap.is-compact {
+    height: 220px;
 }
 
 .harmonograph-canvas {

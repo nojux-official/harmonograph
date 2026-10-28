@@ -50,6 +50,7 @@ const ratioError = ref('');
 const nearRatioSource = ref<ToneKey>('freq1');
 const nearRatio = ref(0.75);
 const nearRatioExactOnly = ref(false);
+const nearRatioImmediate = ref(true);
 const nearRatioError = ref('');
 
 const setTone = (key: ToneKey, frequency: number) => {
@@ -84,6 +85,7 @@ const setNearRatio = (value: number) => {
 
 const toggleNearRatioExactOnly = () => {
     setNearRatio(nearRatio.value);
+    if (nearRatioImmediate.value) applyNearRatio();
 };
 
 const applyNearRatio = () => {
@@ -91,6 +93,15 @@ const applyNearRatio = () => {
     nearRatioError.value = applied
         ? ''
         : 'This ratio would put one tone outside the 20–20,000 Hz range.';
+};
+
+const handleNearRatioInput = (value: number) => {
+    setNearRatio(value);
+    if (nearRatioImmediate.value) applyNearRatio();
+};
+
+const handleNearRatioChange = () => {
+    if (!nearRatioImmediate.value) applyNearRatio();
 };
 </script>
 
@@ -256,7 +267,7 @@ const applyNearRatio = () => {
         <div class="field">
             <label class="label is-size-7" for="near-ratio-source">Keep fixed</label>
             <div class="select is-fullwidth">
-                <select id="near-ratio-source" v-model="nearRatioSource">
+                <select id="near-ratio-source" v-model="nearRatioSource" @change="applyNearRatio">
                     <option value="freq1">First tone</option>
                     <option value="freq2">Second tone</option>
                 </select>
@@ -277,8 +288,14 @@ const applyNearRatio = () => {
             :value="nearRatio"
             aria-label="Frequency ratio from zero to one"
             title="Choose the frequency ratio between the two tones"
-            @input="setNearRatio(Number(($event.target as HTMLInputElement).value))"
+            @input="handleNearRatioInput(Number(($event.target as HTMLInputElement).value))"
+            @change="handleNearRatioChange"
         />
+
+        <label class="checkbox near-ratio-immediate-option">
+            <input v-model="nearRatioImmediate" type="checkbox" />
+            Render immediately while dragging
+        </label>
 
         <label class="checkbox near-ratio-exact-option">
             <input
@@ -289,9 +306,6 @@ const applyNearRatio = () => {
             Only allow exact simple ratios
         </label>
 
-        <button class="button is-info is-small near-ratio-button" type="button" @click="applyNearRatio">
-            Apply ratio {{ nearRatio.toFixed(3) }}
-        </button>
         <p v-if="nearRatioError" class="help is-danger">{{ nearRatioError }}</p>
     </section>
 
@@ -330,12 +344,14 @@ const applyNearRatio = () => {
     height: 1.25rem;
 }
 
+.near-ratio-immediate-option,
 .near-ratio-exact-option {
     display: block;
     margin-top: 0.75rem;
     font-size: 0.8rem;
 }
 
+.near-ratio-immediate-option input,
 .near-ratio-exact-option input {
     margin-right: 0.4rem;
 }
