@@ -3,12 +3,15 @@ import { ref, computed } from 'vue';
 import type { HarmonographParams, HarmonographPresetName } from '@/interfaces/harmonograph';
 import { DEFAULT_PARAMS, PRESETS, ratioInfo } from '@/services/harmonograph';
 
+const DEFAULT_STROKE_SECONDS = 2.5
+const defaultProgressFor = (tMax: number) => (tMax > 0 ? Math.min(1, DEFAULT_STROKE_SECONDS / tMax) : 1)
+
 export const useHarmonographStore = defineStore('harmonographStore', () => {
     const params = ref<HarmonographParams>({ ...DEFAULT_PARAMS })
     const activePreset = ref<HarmonographPresetName | null>('fifth')
     const animating = ref(false)
     const animationDirection = ref<1 | -1>(1)
-    const traceProgress = ref(1)
+    const traceProgress = ref(defaultProgressFor(DEFAULT_PARAMS.tMax))
     const playing = ref(false)
     const prerendering = ref(false)
     const prerenderProgress = ref(0)
@@ -32,6 +35,7 @@ export const useHarmonographStore = defineStore('harmonographStore', () => {
         if (!preset) return
         params.value = { ...preset.params }
         activePreset.value = name
+        traceProgress.value = defaultProgressFor(preset.params.tMax)
     }
 
     function reset() {
