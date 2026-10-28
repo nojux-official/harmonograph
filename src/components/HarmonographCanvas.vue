@@ -212,7 +212,9 @@ function renderAnimated(direction: 1 | -1 = store.animationDirection) {
     // does not spend its first frames sampling points or changing density.
     const points = sampleFor(false);
     const total = points.length / 2;
-    if (total < 2) return;
+    const playbackLimit = Math.min(1, store.prerenderProgress);
+    const maxDrawn = Math.floor(total * playbackLimit);
+    if (total < 2 || maxDrawn < 1) return;
 
     const dpr = window.devicePixelRatio || 1;
     const cx = canvasRef.value!.width / dpr / 2;
@@ -225,8 +227,8 @@ function renderAnimated(direction: 1 | -1 = store.animationDirection) {
     ctx.beginPath();
 
     const frames = 240;
-    const perFrame = Math.max(1, Math.ceil(total / frames));
-    let drawn = Math.min(total, Math.floor(total * store.traceProgress));
+    const perFrame = Math.max(1, Math.ceil(maxDrawn / frames));
+    let drawn = Math.min(maxDrawn, Math.floor(total * store.traceProgress));
 
     const drawSegment = (count: number) => {
         if (renderCachedFrame(count / total)) return;
@@ -248,15 +250,15 @@ function renderAnimated(direction: 1 | -1 = store.animationDirection) {
     };
 
     if (drawn > 0) drawSegment(drawn);
-    if ((direction === 1 && drawn >= total) || (direction === -1 && drawn <= 0)) return;
+    if ((direction === 1 && drawn >= maxDrawn) || (direction === -1 && drawn <= 0)) return;
 
     const step = () => {
         drawn = direction === 1
-            ? Math.min(total, drawn + perFrame)
+            ? Math.min(maxDrawn, drawn + perFrame)
             : Math.max(0, drawn - perFrame);
         drawSegment(drawn);
         store.setTraceProgress(drawn / total);
-        const finished = direction === 1 ? drawn >= total : drawn <= 0;
+        const finished = direction === 1 ? drawn >= maxDrawn : drawn <= 0;
         rafId = finished ? 0 : requestAnimationFrame(step);
     };
 

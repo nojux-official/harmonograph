@@ -41,8 +41,13 @@ export const useHarmonographStore = defineStore('harmonographStore', () => {
     }
 
     function startAnimating(direction: 1 | -1) {
-        if (direction === 1 && traceProgress.value >= 1) traceProgress.value = 0
-        if (direction === -1 && traceProgress.value <= 0) traceProgress.value = 1
+        if (prerenderProgress.value <= 0) return
+        if (direction === 1 && traceProgress.value >= prerenderProgress.value) {
+            traceProgress.value = 0
+        }
+        if (direction === -1 && traceProgress.value <= 0) {
+            traceProgress.value = prerenderProgress.value
+        }
         animationDirection.value = direction
         animating.value = true
     }
