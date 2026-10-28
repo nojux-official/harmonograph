@@ -2,6 +2,7 @@
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useHarmonographStore } from '@/stores/harmonograph';
 import { sampleHarmonograph, maxRadius } from '@/services/harmonograph';
+import type { HarmonographParams } from '@/interfaces/harmonograph';
 
 const store = useHarmonographStore();
 
@@ -20,6 +21,14 @@ let rafId = 0;
 let renderRaf = 0;
 let refineTimer: ReturnType<typeof setTimeout> | null = null;
 let resizeObserver: ResizeObserver | null = null;
+let prerenderTimer: ReturnType<typeof setTimeout> | null = null;
+let prerenderRaf = 0;
+let fullPoints: Float32Array | null = null;
+let fullPointsParams: HarmonographParams | null = null;
+let prerenderedFrames: ImageData[] | null = null;
+let prerenderedFrameWidth = 0;
+let prerenderedFrameHeight = 0;
+let prerenderedMaxProgress = 0;
 
 /** Stops any running sweep and drops pending static-render work. */
 function cancelAnimation() {
@@ -71,6 +80,9 @@ function fitCanvas() {
     const dpr = window.devicePixelRatio || 1;
     canvas.width = Math.max(1, Math.round(wrap.clientWidth * dpr));
     canvas.height = Math.max(1, Math.round(wrap.clientHeight * dpr));
+    prerenderedFrames = null;
+    prerenderedMaxProgress = 0;
+    store.setPrerenderProgress(0);
 }
 
 function scaleFor(): number {
@@ -88,7 +100,12 @@ function scaleFor(): number {
  */
 function sampleFor(draft: boolean): Float32Array {
     const params = store.params;
-    if (!draft) return sampleHarmonograph(params);
+    if (!draft) {
+        if (fullPoints && fullPointsParams === params) return fullPoints;
+        fullPoints = sampleHarmonograph(params);
+        fullPointsParams = params;
+        return fullPoints;
+    }
     const perSecond = Math.max(1, Math.floor(DRAFT_MAX_STEPS / Math.max(1, params.tMax)));
     return sampleHarmonograph({ ...params, stepsPerSecond: Math.min(params.stepsPerSecond, perSecond) });
 }
@@ -118,8 +135,26 @@ function drawFigure(points: Float32Array, pointCount = points.length / 2) {
     ctx.stroke();
 }
 
+function renderCachedFrame(progress: number): boolean {
+    const canvas = canvasRef.value;
+    const frames = prerenderedFrames;
+    if (!canvas || !frames || !frames.length) return false;
+    if (progress > prerenderedMaxProgress + 0.0001) return false;
+    if (canvas.width !== prerenderedFrameWidth || canvas.height !== prerenderedFrameHeight) return false;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return false;
+    const relativeProgress = prerenderedMaxProgress > 0
+        ? progress / prerenderedMaxProgress
+        : 0;
+    const index = Math.min(frames.length - 1, Math.round(relativeProgress * (frames.length - 1)));
+    ctx.putImageData(frames[index]!, 0, 0);
+    return true;
+}
+
 function renderProgress(progress: number) {
-    const points = sampleFor(true);
+    if (renderCachedFrame(progress)) return;
+    const points = fullPoints ?? sampleFor(true);
     drawFigure(points, Math.ceil(points.length / 2 * progress));
 }
 
@@ -173,7 +208,9 @@ function renderAnimated(direction: 1 | -1 = store.animationDirection) {
     const ctx = prepContext();
     if (!ctx) return;
 
-    const points = sampleFor(true);
+    // Prepare the full-resolution path before scheduling frames so playback
+    // does not spend its first frames sampling points or changing density.
+    const points = sampleFor(false);
     const total = points.length / 2;
     if (total < 2) return;
 
@@ -192,6 +229,8 @@ function renderAnimated(direction: 1 | -1 = store.animationDirection) {
     let drawn = Math.min(total, Math.floor(total * store.traceProgress));
 
     const drawSegment = (count: number) => {
+        if (renderCachedFrame(count / total)) return;
+
         // Reverse playback needs to remove the last segment, so redraw the
         // current prefix instead of extending the existing canvas path.
         if (direction === -1) {
@@ -239,11 +278,18 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
     cancelAnimation();
+    if (prerenderTimer !== null) clearTimeout(prerenderTimer);
+    if (prerenderRaf) cancelAnimationFrame(prerenderRaf);
     resizeObserver?.disconnect();
     resizeObserver = null;
 });
 
-watch(() => store.params, scheduleParamRender, { deep: true });
+watch(() => store.params, (params) => {
+    prerenderedFrames = null;
+    prerenderedMaxProgress = 0;
+    store.setPrerenderProgress(0);
+    scheduleParamRender();
+}, { deep: true });
 watch(() => store.traceProgress, (progress) => {
     if (!store.animating) renderProgress(progress);
 });
@@ -257,6 +303,75 @@ watch(() => store.animating, (on) => {
 });
 watch(() => store.animationDirection, (direction) => {
     if (store.animating) renderAnimated(direction);
+});
+watch(() => store.prerendering, (on) => {
+    if (!on) {
+        if (prerenderTimer !== null) {
+            clearTimeout(prerenderTimer);
+            prerenderTimer = null;
+        }
+        if (prerenderRaf) {
+            cancelAnimationFrame(prerenderRaf);
+            prerenderRaf = 0;
+        }
+        return;
+    }
+
+    // Let the disabled state paint before starting the frame preparation.
+    prerenderTimer = setTimeout(() => {
+        prerenderTimer = null;
+        if (!store.prerendering) return;
+        const params = store.params;
+        const points = sampleHarmonograph(params);
+        const targetProgress = store.traceProgress;
+        const frameCount = Math.max(1, Math.ceil(240 * targetProgress));
+        const frames: ImageData[] = [];
+        let frame = 0;
+        fullPoints = points;
+        fullPointsParams = params;
+        prerenderedFrames = frames;
+        prerenderedMaxProgress = 0;
+
+        const prepareFrame = () => {
+            if (!store.prerendering) {
+                prerenderRaf = 0;
+                return;
+            }
+            const canvas = canvasRef.value;
+            if (!canvas) {
+                store.finishPrerender();
+                return;
+            }
+
+            const frameProgress = frameCount === 1
+                ? targetProgress
+                : targetProgress * frame / (frameCount - 1);
+            const pointCount = Math.ceil(points.length / 2 * frameProgress);
+            drawFigure(points, pointCount);
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+                store.finishPrerender();
+                return;
+            }
+            frames.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+            prerenderedFrameWidth = canvas.width;
+            prerenderedFrameHeight = canvas.height;
+            prerenderedMaxProgress = frameProgress;
+            store.setPrerenderProgress(frameProgress);
+            frame += 1;
+
+            if (frame < frameCount) {
+                prerenderRaf = requestAnimationFrame(prepareFrame);
+                return;
+            }
+
+            renderCachedFrame(store.traceProgress);
+            store.finishPrerender();
+            prerenderRaf = 0;
+        };
+
+        prerenderRaf = requestAnimationFrame(prepareFrame);
+    }, 0);
 });
 </script>
 

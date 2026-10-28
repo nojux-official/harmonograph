@@ -35,97 +35,85 @@ const renderAll = () => {
     store.stopAnimating();
     store.setTraceProgress(1);
 };
+
+const prerender = () => {
+    if (store.prerendering) {
+        store.finishPrerender();
+        return;
+    }
+    store.beginPrerender();
+};
 </script>
 
 <template>
     <div class="trace-panel" aria-label="Trace controls">
-
-
-        <div class="trace-controls primary-trace-controls">
-            <button
-                class="button is-light"
-                type="button"
-                title="Fast forward to start"
-                aria-label="Fast forward to start"
-                @click="seekToStart"
-            >
-                <fa icon="angles-left" />
-            </button>
-            <button
-                class="button is-light"
-                type="button"
-                title="Play backwards"
-                aria-label="Play backwards"
-                @click="playBackward"
-            >
-                <fa icon="play" :rotation="180" />
-            </button>
-            <button
-                class="button is-light"
-                type="button"
-                title="Stop trace"
-                aria-label="Stop trace"
-                @click="stop"
-            >
-                <fa icon="stop" />
-            </button>
-            <button
-                class="button is-light"
-                type="button"
-                title="Play forwards"
-                aria-label="Play forwards"
-                @click="playForward"
-            >
-                <fa icon="play" />
-            </button>
-            <button
-                class="button is-light"
-                type="button"
-                title="Render full trace"
-                aria-label="Render full trace"
-                @click="renderAll"
-            >
-                <fa icon="angles-right" />
-            </button>
-        </div>
-
-        <div class="trace-controls step-trace-controls">
-            <button
-                class="button is-small is-light"
-                type="button"
-                title="Step trace backward"
-                aria-label="Step trace backward"
-                @click="stepTrace(-TRACE_STEP)"
-            >
-                <fa icon="backward-step" />
-            </button>
-            <button
-                class="button is-small is-light"
-                type="button"
-                title="Step trace forward"
-                aria-label="Step trace forward"
-                @click="stepTrace(TRACE_STEP)"
-            >
-                <fa icon="forward-step" />
-            </button>
-        </div>
-        <div class="trace-progress">
-            <div class="trace-progress-label">
-                <span>Stroke progress</span>
-                <span>{{ (store.traceProgress * store.params.tMax).toFixed(2) }} / {{ store.params.tMax.toFixed(2) }} s</span>
+        <fieldset :disabled="store.prerendering" class="trace-control-set">
+            <div class="trace-controls primary-trace-controls">
+                <button class="button is-light" type="button" title="Fast forward to start" aria-label="Fast forward to start" @click="seekToStart">
+                    <fa icon="angles-left" />
+                </button>
+                <button class="button is-light" type="button" title="Play backwards" aria-label="Play backwards" @click="playBackward">
+                    <fa icon="play" :rotation="180" />
+                </button>
+                <button class="button is-light" type="button" title="Stop trace" aria-label="Stop trace" @click="stop">
+                    <fa icon="stop" />
+                </button>
+                <button class="button is-light" type="button" title="Play forwards" aria-label="Play forwards" @click="playForward">
+                    <fa icon="play" />
+                </button>
+                <button class="button is-light" type="button" title="Render full trace" aria-label="Render full trace" @click="renderAll">
+                    <fa icon="angles-right" />
+                </button>
             </div>
-            <input
-                id="trace-progress"
-                class="trace-progress-slider"
-                type="range"
-                min="0"
-                max="1"
-                step="0.001"
-                :value="store.traceProgress"
-                aria-label="Stroke progress"
-                @input="seekTrace(Number(($event.target as HTMLInputElement).value))"
-            />
-        </div>
+
+            <div class="trace-controls step-trace-controls">
+                <button class="button is-small is-light" type="button" title="Step trace backward" aria-label="Step trace backward" @click="stepTrace(-TRACE_STEP)">
+                    <fa icon="backward-step" />
+                </button>
+                <button class="button is-small is-light" type="button" title="Step trace forward" aria-label="Step trace forward" @click="stepTrace(TRACE_STEP)">
+                    <fa icon="forward-step" />
+                </button>
+            </div>
+
+            <div class="trace-progress">
+                <div class="trace-progress-label">
+                    <span>Stroke progress</span>
+                    <span>{{ (store.traceProgress * store.params.tMax).toFixed(2) }} / {{ store.params.tMax.toFixed(2) }} s</span>
+                </div>
+                <input
+                    id="trace-progress"
+                    class="trace-progress-slider"
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.001"
+                    :value="store.traceProgress"
+                    aria-label="Stroke progress"
+                    @input="seekTrace(Number(($event.target as HTMLInputElement).value))"
+                />
+                <div
+                    class="prerender-progress"
+                    :title="`Pre-rendered trace range: ${(store.prerenderProgress * 100).toFixed(0)}%. This shows how far playback has been prepared.`"
+                >
+                    <div class="prerender-progress-label">
+                        <span>Pre-rendered range</span>
+                        <span>{{ (store.prerenderProgress * 100).toFixed(0) }}%</span>
+                    </div>
+                    <progress
+                        class="progress is-small is-info"
+                        :value="store.prerenderProgress"
+                        max="1"
+                        aria-label="Pre-rendered trace range"
+                    ></progress>
+                </div>
+            </div>
+        </fieldset>
+
+        <button class="button is-small is-light prerender-button" type="button" @click="prerender">
+            <fa v-if="store.prerendering" icon="stop" />
+            <fa v-else icon="wand-magic-sparkles" />
+            <span>{{ store.prerendering ? 'Cancel pre-render' : 'Pre-render' }}</span>
+        </button>
     </div>
 </template>
 
@@ -134,8 +122,14 @@ const renderAll = () => {
     margin-top: 0.75rem;
 }
 
+.trace-control-set {
+    border: 0;
+    margin: 0;
+    padding: 0;
+}
+
 .trace-progress {
-    margin-bottom: 0.75rem;
+    margin-top: 0.75rem;
 }
 
 .trace-progress-label {
@@ -151,6 +145,21 @@ const renderAll = () => {
     accent-color: #48c78e;
 }
 
+.prerender-progress {
+    margin-top: 0.5rem;
+}
+
+.prerender-progress-label {
+    display: flex;
+    justify-content: space-between;
+    color: #64748b;
+    font-size: 0.7rem;
+}
+
+.prerender-progress .progress {
+    margin: 0.2rem 0 0;
+}
+
 .trace-controls {
     display: flex;
     justify-content: center;
@@ -163,5 +172,11 @@ const renderAll = () => {
 
 .step-trace-controls {
     margin-top: 0.5rem;
+}
+
+.prerender-button {
+    display: flex;
+    gap: 0.4rem;
+    margin: 0.75rem auto 0;
 }
 </style>

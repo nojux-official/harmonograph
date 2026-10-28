@@ -10,6 +10,8 @@ export const useHarmonographStore = defineStore('harmonographStore', () => {
     const animationDirection = ref<1 | -1>(1)
     const traceProgress = ref(1)
     const playing = ref(false)
+    const prerendering = ref(false)
+    const prerenderProgress = ref(0)
 
     const ratio = computed(() => ratioInfo(params.value.freq1, params.value.freq2))
 
@@ -49,6 +51,20 @@ export const useHarmonographStore = defineStore('harmonographStore', () => {
         animating.value = false
     }
 
+    function beginPrerender() {
+        stopAnimating()
+        prerenderProgress.value = 0
+        prerendering.value = true
+    }
+
+    function setPrerenderProgress(value: number) {
+        prerenderProgress.value = Math.min(1, Math.max(0, value))
+    }
+
+    function finishPrerender() {
+        prerendering.value = false
+    }
+
     return {
         params,
         activePreset,
@@ -56,6 +72,8 @@ export const useHarmonographStore = defineStore('harmonographStore', () => {
         animationDirection,
         traceProgress,
         playing,
+        prerendering,
+        prerenderProgress,
         ratio,
         setParam,
         applyPartial,
@@ -63,6 +81,9 @@ export const useHarmonographStore = defineStore('harmonographStore', () => {
         reset,
         startAnimating,
         stopAnimating,
+        beginPrerender,
+        finishPrerender,
+        setPrerenderProgress,
         setTraceProgress
     }
 })

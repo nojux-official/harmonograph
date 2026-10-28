@@ -70,7 +70,8 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="box p-5 harmonograph-controls">
-        <div class="is-size-6 has-text-weight-semibold mb-4">Controls</div>
+        <fieldset :disabled="store.prerendering" class="parameter-control-set">
+            <div class="is-size-6 has-text-weight-semibold mb-4">Controls</div>
 
         <div class="notification is-info is-light mb-5 has-text-weight-medium">
             <span>{{ ratioText() }}</span>
@@ -144,12 +145,19 @@ onBeforeUnmount(() => {
                 Reset
             </button>
         </div>
+        </fieldset>
     </div>
 </template>
 
 <style scoped>
 .harmonograph-controls {
     max-width: 480px;
+}
+
+.parameter-control-set {
+    border: 0;
+    margin: 0;
+    padding: 0;
 }
 
 </style>
