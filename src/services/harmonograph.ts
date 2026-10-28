@@ -89,6 +89,25 @@ export function maxRadius(params: HarmonographParams): number {
  * freq2/freq1 and derives the beat against that resonance — the video's
  * "winding time is one over the beat" quantity.
  */
+export function nearestUnitRatio(value: number): { p: number; q: number } {
+    const ratio = Math.min(1, Math.max(0, value));
+    let bestP = 1;
+    let bestQ = 1;
+    let bestError = Infinity;
+
+    for (let q = 1; q <= RATIO_CUTOFF; q++) {
+        const p = Math.min(q, Math.max(1, Math.round(ratio * q)));
+        const error = Math.abs(ratio - p / q);
+        if (error < bestError) {
+            bestError = error;
+            bestP = p;
+            bestQ = q;
+        }
+    }
+
+    return { p: bestP, q: bestQ };
+}
+
 export function ratioInfo(freq1: number, freq2: number): RatioInfo {
     const ratio = freq2 / freq1;
     let bestP = 1;

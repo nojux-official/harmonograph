@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useHarmonographStore } from '@/stores/harmonograph';
+import { nearestUnitRatio } from '@/services/harmonograph';
 import NumericValueEditor from '@/components/NumericValueEditor.vue';
 
 const store = useHarmonographStore();
@@ -46,9 +47,17 @@ const ratioSource = ref<ToneKey>('freq1');
 const ratioNumerator = ref(3);
 const ratioDenominator = ref(2);
 const ratioError = ref('');
+const nearRatioSource = ref<ToneKey>('freq1');
+const nearRatio = ref(0.75);
+const nearRatioExactOnly = ref(false);
+const nearRatioError = ref('');
 
 const setTone = (key: ToneKey, frequency: number) => {
     store.setParam(key, frequency);
+};
+
+const stepTone = (key: ToneKey, direction: -1 | 1) => {
+    store.stepTone(key, direction);
 };
 
 const applyExactRatio = () => {
@@ -61,6 +70,27 @@ const applyExactRatio = () => {
     ratioError.value = applied
         ? ''
         : 'Use positive whole numbers that keep both tones between 20 and 20,000 Hz.';
+};
+
+const setNearRatio = (value: number) => {
+    const clamped = Math.min(1, Math.max(0, value));
+    nearRatio.value = nearRatioExactOnly.value
+        ? (() => {
+            const nearest = nearestUnitRatio(clamped);
+            return nearest.p / nearest.q;
+        })()
+        : clamped;
+};
+
+const toggleNearRatioExactOnly = () => {
+    setNearRatio(nearRatio.value);
+};
+
+const applyNearRatio = () => {
+    const applied = store.setFrequencyRatio(nearRatioSource.value, nearRatio.value);
+    nearRatioError.value = applied
+        ? ''
+        : 'This ratio would put one tone outside the 20–20,000 Hz range.';
 };
 </script>
 
@@ -121,10 +151,51 @@ const applyExactRatio = () => {
                     :value="tone.frequency"
                     @input="setTone(tone.key, Number(($event.target as HTMLInputElement).value))"
                 />
+            </div>
 
+            <div class="tone-step-row">
+                <div class="tone-controls">
+                    <button
+                        class="button is-small is-light"
+                        type="button"
+                        :title="`Decrease ${tone.label} by ${store.toneStepSize.toFixed(2)} Hz`"
+                        :aria-label="`Decrease ${tone.label} by one step`"
+                        @click="stepTone(tone.key, -1)"
+                    >
+                        <fa icon="backward-step" />
+                    </button>
+                    <button
+                        class="button is-small is-light"
+                        type="button"
+                        :title="`Increase ${tone.label} by ${store.toneStepSize.toFixed(2)} Hz`"
+                        :aria-label="`Increase ${tone.label} by one step`"
+                        @click="stepTone(tone.key, 1)"
+                    >
+                        <fa icon="forward-step" />
+                    </button>
+                </div>
             </div>
         </section>
     </fieldset>
+
+    <div class="tone-step-size">
+        <div class="tone-step-label">
+            <label for="tone-step-size">Tone step</label>
+            <span>{{ store.toneStepSize.toFixed(2) }} Hz</span>
+        </div>
+        <input
+            id="tone-step-size"
+            class="tone-slider"
+            type="range"
+            min="0.01"
+            max="10"
+            step="0.01"
+            :value="store.toneStepSize"
+            aria-label="Tone step size"
+            title="Controls how far the tone step buttons move"
+            @input="store.setToneStepSize(Number(($event.target as HTMLInputElement).value))"
+        />
+    </div>
 
     <section class="exact-ratio" aria-labelledby="exact-ratio-heading">
         <h2 id="exact-ratio-heading" class="is-size-6 has-text-weight-semibold">Set an exact ratio</h2>
@@ -176,6 +247,54 @@ const applyExactRatio = () => {
         <p v-if="ratioError" class="help is-danger">{{ ratioError }}</p>
     </section>
 
+    <section class="exact-ratio near-ratio" aria-labelledby="near-ratio-heading">
+        <h2 id="near-ratio-heading" class="is-size-6 has-text-weight-semibold">Set a near ratio</h2>
+        <p class="is-size-7 has-text-grey mb-3">
+            Choose any ratio from 0 to 1; the other tone will be adjusted automatically.
+        </p>
+
+        <div class="field">
+            <label class="label is-size-7" for="near-ratio-source">Keep fixed</label>
+            <div class="select is-fullwidth">
+                <select id="near-ratio-source" v-model="nearRatioSource">
+                    <option value="freq1">First tone</option>
+                    <option value="freq2">Second tone</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="tone-step-label near-ratio-label">
+            <label for="near-ratio-slider">Frequency ratio</label>
+            <span>{{ nearRatio.toFixed(3) }}</span>
+        </div>
+        <input
+            id="near-ratio-slider"
+            class="tone-slider near-ratio-slider"
+            type="range"
+            min="0"
+            max="1"
+            step="0.001"
+            :value="nearRatio"
+            aria-label="Frequency ratio from zero to one"
+            title="Choose the frequency ratio between the two tones"
+            @input="setNearRatio(Number(($event.target as HTMLInputElement).value))"
+        />
+
+        <label class="checkbox near-ratio-exact-option">
+            <input
+                v-model="nearRatioExactOnly"
+                type="checkbox"
+                @change="toggleNearRatioExactOnly"
+            />
+            Only allow exact simple ratios
+        </label>
+
+        <button class="button is-info is-small near-ratio-button" type="button" @click="applyNearRatio">
+            Apply ratio {{ nearRatio.toFixed(3) }}
+        </button>
+        <p v-if="nearRatioError" class="help is-danger">{{ nearRatioError }}</p>
+    </section>
+
 </template>
 
 <style scoped>
@@ -197,6 +316,32 @@ const applyExactRatio = () => {
     margin-top: 1.5rem;
     padding-top: 1.5rem;
     border-top: 1px solid var(--bulma-border, #dbdbdb);
+}
+
+.near-ratio {
+    margin-top: 1rem;
+}
+
+.near-ratio-label {
+    margin-top: 0.75rem;
+}
+
+.near-ratio-slider {
+    height: 1.25rem;
+}
+
+.near-ratio-exact-option {
+    display: block;
+    margin-top: 0.75rem;
+    font-size: 0.8rem;
+}
+
+.near-ratio-exact-option input {
+    margin-right: 0.4rem;
+}
+
+.near-ratio-button {
+    margin-top: 0.75rem;
 }
 
 .ratio-inputs {
@@ -286,6 +431,35 @@ const applyExactRatio = () => {
     accent-color: var(--bulma-info, #3e8ed0);
 }
 
+.tone-step-row {
+    margin-top: 0.75rem;
+}
+
+.tone-controls {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.tone-controls .button {
+    min-width: 2.5rem;
+}
+
+.tone-step-size {
+    margin-top: 1rem;
+}
+
+.tone-step-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.25rem;
+    color: var(--bulma-text-weak, #7a7a7a);
+    font-size: 0.75rem;
+}
+
+.tone-step-size .tone-slider {
+    width: 100%;
+}
 
 .sr-only {
     position: absolute;

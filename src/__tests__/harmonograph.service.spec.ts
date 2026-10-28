@@ -6,7 +6,8 @@ import {
     MAX_STEPS,
     sampleHarmonograph,
     maxRadius,
-    ratioInfo
+    ratioInfo,
+    nearestUnitRatio
 } from '@/services/harmonograph'
 
 describe('sampleHarmonograph', () => {
@@ -67,6 +68,13 @@ describe('sampleHarmonograph', () => {
         const late = maxRadiusIn(n - windowSize, n)
         expect(early).toBeGreaterThan(0)
         expect(late).toBeLessThan(early * 0.5)
+    })
+})
+
+describe('nearestUnitRatio', () => {
+    it('finds the closest simple ratio in the unit interval', () => {
+        expect(nearestUnitRatio(0.75)).toEqual({ p: 3, q: 4 })
+        expect(nearestUnitRatio(1)).toEqual({ p: 1, q: 1 })
     })
 })
 
