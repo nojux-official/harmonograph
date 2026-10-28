@@ -189,6 +189,9 @@ function renderAnimated() {
             if (i === 0) ctx.moveTo(x, y);
             else ctx.lineTo(x, y);
         }
+        // Canvas keeps the current path until it is stroked. Paint each chunk
+        // so the trace is visible while the animation is running.
+        ctx.stroke();
         drawn = end;
         rafId = drawn < total ? requestAnimationFrame(step) : 0;
     };
