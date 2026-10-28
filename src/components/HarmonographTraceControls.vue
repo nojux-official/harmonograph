@@ -75,8 +75,8 @@ const prerender = () => {
                         id="playback-speed"
                         class="trace-progress-slider"
                         type="range"
-                        min="0.01"
-                        max="3"
+                        min="0.1"
+                        max="4"
                         step="0.01"
                         :value="store.playbackSpeed"
                         aria-label="Playback speed"
@@ -118,7 +118,9 @@ const prerender = () => {
             <div class="trace-progress">
                 <div class="trace-progress-label">
                     <span>Stroke progress</span>
-                    <span>{{ (store.traceProgress * store.params.tMax).toFixed(2) }} / {{ store.params.tMax.toFixed(2) }} s</span>
+                    <span>
+                        {{ (store.traceProgress * store.params.tMax).toFixed(2) }} / {{ store.params.tMax.toFixed(2) }} s
+                    </span>
                 </div>
                 <input
                     id="trace-progress"

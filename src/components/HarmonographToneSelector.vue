@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useHarmonographStore } from '@/stores/harmonograph';
+import NumericValueEditor from '@/components/NumericValueEditor.vue';
 
 const store = useHarmonographStore();
 
@@ -21,9 +22,6 @@ const OCTAVE_NOTES = [
 
 type ToneKey = 'freq1' | 'freq2';
 
-const frequencyInput = ref('');
-const editingTone = ref<ToneKey | null>(null);
-const frequencyError = ref('');
 
 const toneLabels: Record<ToneKey, string> = {
     freq1: 'First tone',
@@ -48,27 +46,7 @@ const setTone = (key: ToneKey, frequency: number) => {
     store.setParam(key, frequency);
 };
 
-const openFrequencyDialog = (key: ToneKey) => {
-    editingTone.value = key;
-    frequencyInput.value = store.params[key].toFixed(2);
-    frequencyError.value = '';
-};
 
-const closeFrequencyDialog = () => {
-    editingTone.value = null;
-    frequencyError.value = '';
-};
-
-const applyFrequency = () => {
-    const frequency = Number(frequencyInput.value);
-    if (!Number.isFinite(frequency) || frequency < 20 || frequency > 20000) {
-        frequencyError.value = 'Enter a frequency between 20 and 20,000 Hz.';
-        return;
-    }
-
-    if (editingTone.value) setTone(editingTone.value, frequency);
-    closeFrequencyDialog();
-};
 </script>
 
 <template>
@@ -88,7 +66,16 @@ const applyFrequency = () => {
                         {{ noteIsActive(tone.frequency, nearestNote(tone.frequency).frequency) ? nearestNote(tone.frequency).name : 'Custom frequency' }}
                     </p>
                 </div>
-                <output class="tone-frequency">{{ tone.frequency.toFixed(2) }} Hz</output>
+                <NumericValueEditor
+                    :model-value="tone.frequency"
+                    :label="`${tone.label} frequency`"
+                    :min="20"
+                    :max="20000"
+                    :step="0.01"
+                    :decimals="2"
+                    unit=" Hz"
+                    @update:model-value="setTone(tone.key, $event)"
+                />
             </div>
 
             <div class="note-grid" :aria-label="`${tone.label} musical notes`">
@@ -119,41 +106,11 @@ const applyFrequency = () => {
                     :value="tone.frequency"
                     @input="setTone(tone.key, Number(($event.target as HTMLInputElement).value))"
                 />
-                <button class="button is-small is-light" type="button" @click="openFrequencyDialog(tone.key)">
-                    Enter Hz
-                </button>
+
             </div>
         </section>
     </fieldset>
 
-    <div v-if="editingTone" class="modal is-active" role="dialog" aria-modal="true" aria-labelledby="frequency-dialog-title">
-        <div class="modal-background" @click="closeFrequencyDialog"></div>
-        <div class="modal-card frequency-dialog">
-            <header class="modal-card-head">
-                <p id="frequency-dialog-title" class="modal-card-title">Set {{ toneLabels[editingTone] }}</p>
-                <button class="delete" type="button" aria-label="Close" @click="closeFrequencyDialog"></button>
-            </header>
-            <section class="modal-card-body">
-                <label class="label" for="frequency-input">Frequency in hertz</label>
-                <input
-                    id="frequency-input"
-                    v-model="frequencyInput"
-                    class="input"
-                    type="number"
-                    min="20"
-                    max="20000"
-                    step="0.01"
-                    autofocus
-                    @keyup.enter="applyFrequency"
-                />
-                <p v-if="frequencyError" class="help is-danger">{{ frequencyError }}</p>
-            </section>
-            <footer class="modal-card-foot is-justify-content-flex-end">
-                <button class="button" type="button" @click="closeFrequencyDialog">Cancel</button>
-                <button class="button is-info" type="button" @click="applyFrequency">Apply frequency</button>
-            </footer>
-        </div>
-    </div>
 </template>
 
 <style scoped>
@@ -241,9 +198,6 @@ const applyFrequency = () => {
     accent-color: var(--bulma-info, #3e8ed0);
 }
 
-.frequency-dialog {
-    width: min(92vw, 420px);
-}
 
 .sr-only {
     position: absolute;

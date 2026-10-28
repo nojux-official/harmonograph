@@ -5,6 +5,7 @@ import { useNotificationStore } from '@/stores/notification';
 import { PRESETS } from '@/services/harmonograph';
 import { startAudio, updateAudio, stopAudio } from '@/services/harmonograph-audio';
 import type { HarmonographPresetName } from '@/interfaces/harmonograph';
+import NumericValueEditor from '@/components/NumericValueEditor.vue';
 
 const store = useHarmonographStore();
 const notify = useNotificationStore();
@@ -80,7 +81,15 @@ onBeforeUnmount(() => {
         <div class="field mb-5">
             <div class="mb-1 is-flex is-justify-content-space-between">
                 <label class="label" for="amp2">Amplitude</label>
-                <span class="is-size-7 has-text-grey">{{ p().amp2.toFixed(2) }}</span>
+                <NumericValueEditor
+                    :model-value="p().amp2"
+                    label="amplitude"
+                    :min="0"
+                    :max="1"
+                    :step="0.01"
+                    :decimals="2"
+                    @update:model-value="store.setParam('amp2', $event)"
+                />
             </div>
             <input id="amp2" class="input" type="range" min="0" max="1" step="0.01"
                 :value="p().amp2" @input="store.setParam('amp2', Number(($event.target as HTMLInputElement).value))" />
@@ -89,7 +98,16 @@ onBeforeUnmount(() => {
         <div class="field mb-5">
             <div class="mb-1 is-flex is-justify-content-space-between">
                 <label class="label" for="phase2">Phase offset</label>
-                <span class="is-size-7 has-text-grey">{{ (p().phase2 / Math.PI).toFixed(2) }}π</span>
+                <NumericValueEditor
+                    :model-value="p().phase2"
+                    label="phase offset (radians)"
+                    :min="0"
+                    :max="6.2832"
+                    :step="0.001"
+                    :decimals="3"
+                    unit=" rad"
+                    @update:model-value="store.setParam('phase2', $event)"
+                />
             </div>
             <input id="phase2" class="input" type="range" min="0" max="6.2832" step="0.001"
                 :value="p().phase2" @input="store.setParam('phase2', Number(($event.target as HTMLInputElement).value))" />
@@ -98,7 +116,16 @@ onBeforeUnmount(() => {
         <div class="field mb-5">
             <div class="mb-1 is-flex is-justify-content-space-between">
                 <label class="label" for="damp2">Damping</label>
-                <span class="is-size-7 has-text-grey">{{ p().damp2.toFixed(3) }} /s</span>
+                <NumericValueEditor
+                    :model-value="p().damp2"
+                    label="damping"
+                    :min="0"
+                    :max="1"
+                    :step="0.005"
+                    :decimals="3"
+                    unit=" /s"
+                    @update:model-value="store.setParam('damp2', $event)"
+                />
             </div>
             <input id="damp2" class="input" type="range" min="0" max="1" step="0.005"
                 :value="p().damp2" @input="store.setParam('damp2', Number(($event.target as HTMLInputElement).value))" />
