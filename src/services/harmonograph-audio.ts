@@ -4,6 +4,7 @@ let ctx: AudioContext | null = null;
 let masterGain: GainNode | null = null;
 let osc1: OscillatorNode | null = null;
 let osc2: OscillatorNode | null = null;
+let running = false;
 
 function gainFor(amp: number): number {
     // Per-oscillator level so the two tones sum comfortably at full amps.
@@ -20,11 +21,15 @@ export function startAudio(params: HarmonographParams): void {
         osc1 = ctx.createOscillator();
         osc1.type = 'sine';
         osc1.connect(masterGain);
+        osc1.start(ctx.currentTime);
 
         osc2 = ctx.createOscillator();
         osc2.type = 'sine';
         osc2.connect(masterGain);
+        osc2.start(ctx.currentTime);
     }
+
+    running = true;
 
     if (ctx.state === 'suspended') {
         void ctx.resume();
@@ -49,8 +54,12 @@ export function updateAudio(params: HarmonographParams): void {
 
 /** Stops both tones. The context is closed; the next startAudio() rebuilds it. */
 export function stopAudio(): void {
-    osc1?.stop();
-    osc2?.stop();
+    // stop() throws InvalidStateError on a source that never started — guard with a flag.
+    if (running) {
+        osc1?.stop();
+        osc2?.stop();
+    }
+    running = false;
     osc1 = null;
     osc2 = null;
     masterGain?.disconnect();
