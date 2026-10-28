@@ -12,6 +12,7 @@ export const useHarmonographStore = defineStore('harmonographStore', () => {
     const playing = ref(false)
     const prerendering = ref(false)
     const prerenderProgress = ref(0)
+    const playbackSpeed = ref(1)
 
     const ratio = computed(() => ratioInfo(params.value.freq1, params.value.freq2))
 
@@ -38,6 +39,10 @@ export const useHarmonographStore = defineStore('harmonographStore', () => {
 
     function setTraceProgress(value: number) {
         traceProgress.value = Math.min(1, Math.max(0, value))
+    }
+
+    function setPlaybackSpeed(value: number) {
+        playbackSpeed.value = Math.min(4, Math.max(0.25, value))
     }
 
     function startAnimating(direction: 1 | -1) {
@@ -79,6 +84,7 @@ export const useHarmonographStore = defineStore('harmonographStore', () => {
         playing,
         prerendering,
         prerenderProgress,
+        playbackSpeed,
         ratio,
         setParam,
         applyPartial,
@@ -89,6 +95,7 @@ export const useHarmonographStore = defineStore('harmonographStore', () => {
         beginPrerender,
         finishPrerender,
         setPrerenderProgress,
+        setPlaybackSpeed,
         setTraceProgress
     }
 })

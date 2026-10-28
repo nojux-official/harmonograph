@@ -227,7 +227,7 @@ function renderAnimated(direction: 1 | -1 = store.animationDirection) {
     ctx.beginPath();
 
     const frames = 240;
-    const perFrame = Math.max(1, Math.ceil(maxDrawn / frames));
+    const perFrame = Math.max(1, Math.ceil(maxDrawn / frames * store.playbackSpeed));
     let drawn = Math.min(maxDrawn, Math.floor(total * store.traceProgress));
 
     const drawSegment = (count: number) => {

@@ -48,7 +48,8 @@ const prerender = () => {
 <template>
     <div class="trace-panel" aria-label="Trace controls">
         <fieldset :disabled="store.prerendering" class="trace-control-set">
-            <div class="trace-controls primary-trace-controls">
+            <div class="primary-controls-row">
+                <div class="trace-controls primary-trace-controls">
                 <button class="button is-light" type="button" title="Fast forward to start" aria-label="Fast forward to start" @click="seekToStart">
                     <fa icon="angles-left" />
                 </button>
@@ -64,6 +65,26 @@ const prerender = () => {
                 <button class="button is-light" type="button" title="Render full trace" aria-label="Render full trace" @click="renderAll">
                     <fa icon="angles-right" />
                 </button>
+                </div>
+
+                <div class="speed-control">
+                    <div class="trace-progress-label">
+                        <label for="playback-speed">Speed</label>
+                        <span>{{ store.playbackSpeed.toFixed(2) }}×</span>
+                    </div>
+                    <input
+                        id="playback-speed"
+                        class="trace-progress-slider"
+                        type="range"
+                        min="0.01"
+                        max="3"
+                        step="0.01"
+                        :value="store.playbackSpeed"
+                        aria-label="Playback speed"
+                        title="Controls how quickly the prepared trace is played"
+                        @input="store.setPlaybackSpeed(Number(($event.target as HTMLInputElement).value))"
+                    />
+                </div>
             </div>
 
             <div class="trace-controls step-trace-controls">
@@ -107,6 +128,7 @@ const prerender = () => {
                     ></progress>
                 </div>
             </div>
+
         </fieldset>
 
         <button class="button is-small is-light prerender-button" type="button" @click="prerender">
@@ -160,6 +182,32 @@ const prerender = () => {
     margin: 0.2rem 0 0;
 }
 
+.primary-controls-row {
+    position: relative;
+    min-height: 2.5rem;
+}
+
+.primary-trace-controls {
+    justify-content: center;
+}
+
+.speed-control {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    width: 9rem;
+    transform: translateY(-50%);
+}
+
+.speed-control .trace-progress-label {
+    margin-bottom: 0.1rem;
+    font-size: 0.7rem;
+}
+
+.speed-control .trace-progress-slider {
+    width: 100%;
+}
+
 .trace-controls {
     display: flex;
     justify-content: center;
@@ -172,6 +220,19 @@ const prerender = () => {
 
 .step-trace-controls {
     margin-top: 0.5rem;
+}
+
+@media (max-width: 560px) {
+    .primary-controls-row {
+        min-height: 0;
+    }
+
+    .speed-control {
+        position: static;
+        width: 100%;
+        margin-top: 0.5rem;
+        transform: none;
+    }
 }
 
 .prerender-button {
