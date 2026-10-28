@@ -1,0 +1,389 @@
+Have you ever wondered why some notes
+sound good together
+and others don't?
+Play two pure tones, slide one against
+the other, and watch them on a vector
+scope, a screen that draws stereo sound
+as a shape.
+As the two tones come into tune, the
+shape slows down.
+When they lock, it stands still.
+Pull them apart and it turns again.
+Your ear has always heard this.
+With a vector scope, you can see it.
+Watch as we sweep one tone away from the
+other.
+Wherever it stands still, two whole
+numbers are hiding.
+So, what is the shape measuring?
+And why does the ear agree with it?
+It's one of the oldest questions in
+music.
+Over 2,000 years ago, the Pythagoreans
+noticed that the sweetest intervals come
+from the simplest ratios of whole
+numbers.
+An octave, two to one.
+A fifth, three to two.
+Mathematically, why should simple ratios
+sound smooth?
+And can consonance be measured? One
+number for any two tones?
+Take the fifth, exactly three to two,
+one of the simplest ratios and a
+perfectly still shape.
+Now, the fifth from a piano.
+Its E is tuned slightly low so that 12
+equal steps fill the octave.
+Watch what happens as the pitch slips
+off the exact ratio.
+Now it isn't a ratio of whole numbers at
+all.
+Taken strictly, the old rule gives it
+nothing.
+But it still sounds like a fifth.
+And the vectorscope agrees. The same
+shape, just turning slowly.
+So the old rule can't be the whole
+story.
+A good score needs a peak at every
+simple ratio and a slope on either side.
+So a near miss scores a little less, not
+nothing.
+The vectorscope already keeps this
+score. The closer you get, the slower it
+turns.
+Measure how long the shape takes to
+turn, add those times up for every
+simple ratio,
+and you get the coherence field.
+To see what that turning measures, start
+with a single pure tone.
+220 hertz.
+The A below middle C.
+It can be drawn two ways.
+As a waveform, the speaker's position
+over time.
+And as a shape on the vectorscope from
+the opening. The tool sound engineers
+use to see stereo.
+It draws the left channel across and the
+right channel up.
+Here's the patch.
+The tone goes to both channels. With no
+delay, they're the same and it draws a
+line.
+Delay the right a quarter cycle and the
+line opens into a circle.
+Now the two channels are the two shadows
+of one hand going round, once for every
+vibration.
+If this looks familiar, it should. The
+left channel is a cosine and the right
+is a sine.
+It's the unit circle played as sound.
+Now add a second tone at the same
+frequency with the same quarter cycle
+delay.
+The scope draws their sum, so the new
+hand rides on the tip of the first and
+its tip draws the figure.
+In step, they point together and the
+figure stands still twice as big.
+Now raise it by 2 hertz.
+Two tones, one figure. The relation
+between them.
+Wired this way, the vectorscope becomes
+a scope for harmony, a harmonoscope.
+Wherever it stands still, harmony is
+hiding.
+The loudness swells twice a second and
+the circle breathes with it.
+Watch the hands.
+Pointing together, they reach the rim.
+Loud.
+Pointing opposite, they cancel. Silent.
+The new hand is 2 hertz faster, so it
+comes back into line twice a second.
+That is a beat and its rate is the
+difference of the two frequencies.
+Now set the second tone at exactly 1 and
+1/2 times the first, 330 hertz, a
+perfect fifth.
+Two crests of the A for every three of
+the E.
+The figure closes and stands perfectly
+still.
+The piano's fifth from the opening.
+Can your ear tell it from the exact one?
+That depends.
+The harmonoscope can always tell. The
+figure turns once every 1.34 seconds.
+So, what exactly is turning.
+Slow both tones down by a factor of 100.
+Each vibration is now a click, two of
+the A for every three of the E.
+At this speed, the fifth is a rhythm,
+three against two.
+Slow any pair down this far and the same
+field scores rhythms.
+Now the hands are slow enough to follow,
+one lap per click.
+Every bar, both hands return to the
+start together and the figure closes.
+Now lower the E slightly.
+The E's hand arrives a little late,
+later every bar, so each loop is drawn a
+little further round.
+When the hands realign, the figure has
+turned once.
+Back to full speed with the piano's E.
+The figure turns slowly, once every 1.34
+seconds, the fifth's beat.
+Each tick on this line is one turn. The
+space between them is the winding time,
+one over the beat.
+Now half the beat.
+And the weight doubles.
+At the exact ratio, the beat is zero and
+the next turn never comes. The winding
+time is infinite.
+Every pair of whole numbers is a
+relation with a beat of its own.
+Hold the A and sweep the second tone
+across the octave.
+Watch the figure.
+As the second tone nears an exact ratio,
+its spin slows, stops, and turns back
+the other way.
+Every exact ratio can be found like
+this, purely by eye.
+Beneath the sweep, each line is the beat
+of one relation.
+Each falls to zero at its exact ratio,
+where the figure stands still.
+How do you turn a beat into a score?
+A near miss should score high. The
+slower the beat, the higher the score.
+So, take the reciprocal of each beat.
+It's winding time.
+Half the beat, and the weight doubles.
+At each exact ratio, the winding time is
+infinite.
+But, infinity is no use as a score.
+Every exact ratio would tie.
+So, add a small number, epsilon, to
+every beat.
+Now, no line touches zero, so each spike
+stops at a finite peak.
+The smaller epsilon, the taller the
+peak.
+On a log scale, the peaks stand side by
+side.
+Add them up, and isolated peaks become a
+continuous landscape.
+Because each term is a reciprocal, slow
+beats dominate, creating tall peaks,
+while fast beats fade into the floor.
+Roughness models, like Sethares in 1993,
+also sum over pairs of pure tones.
+In their sum, a slow beat contributes
+almost nothing.
+In the coherence field, it is the
+largest term.
+No psychoacoustic filter, no subjective
+rule.
+By taking the reciprocal of each beat
+and summing, a complex landscape of
+consonance emerges from raw arithmetic.
+And the piano's fifth, the one the old
+rule gave nothing,
+not zero, high on the fifth slope.
+So far, the sum has counted fractions
+with denominators up to four.
+The cutoff K is four.
+Raise it to 64 and the octave fills with
+peaks, one at every fraction with a
+denominator up to 64.
+Why a peak at every fraction?
+Take the fifth, 3/2.
+Play its A three times as fast and its E
+twice. They land on the same note.
+With the piano's E, they're a hair apart
+and you can hear them beat once every
+1.34 seconds as the figure turns.
+Pure tones have no overtones. These
+harmonics aren't in the sound at all.
+Yet every peak is a place where a
+harmonic of one tone meets a harmonic of
+the other and the harmonescope finds
+each one by eye.
+The same sum has a geometric form.
+Place each relation P/Q at the lattice
+point Q across, P up.
+A pitch ratio is a straight line from
+the origin.
+Its slope is the ratio, written rho.
+Where the line passes through a lattice
+point, the ratio is exact, a resonance.
+The piano's fifth misses its lattice
+point.
+The vertical gap is its beat. The point
+sits at three times the A and the line
+passes at twice the E.
+Every point leaves a gap and the
+coherence field is the sum of one over
+every gap.
+Sweep the line and each point it crosses
+raises a peak.
+Why are some peaks taller?
+From the origin, only the first point on
+each line of sight is visible, the
+fraction in lowest terms.
+The fifth is two columns out, so it
+appears half as tall.
+The fourth, three columns out, a third.
+The first theorem makes this exact.
+As epsilon goes to zero, every peak
+grows without limit, a singularity.
+Rescale to follow them and each one
+settles at a strength of one over Q.
+That is Tomei's function.
+Measured in log frequency along the
+keyboard, the strength is one over the
+larger number.
+That is Derbyshev's function, derived in
+2025 by comparing the two tones as sets
+of frequencies.
+Both are the field's limit at epsilon
+zero.
+There, a near miss scores nothing.
+As Derbyshev can writes, his model shows
+a very high sensitivity to deviation
+from simple ratios, which contradicts
+empirical observations.
+Away from the limit, every peak has a
+slope and near miss scores a little
+less, not nothing.
+Slide across the fifth's peak and watch
+the figure.
+The higher it climbs, the slower it
+turns until on the peak it stands still.
+There is no fence between in tune and
+out of tune, only a slope.
+The piano's fifth stands high on it, its
+figure turning slowly.
+And every other key?
+12 equal steps put the fourth nearly as
+high as the fifth, the major third and
+sixth near the foot of their peaks, and
+the seventh off its peak entirely.
+The keyboard is a compromise and the
+field scores it.
+By the way, the music under this whole
+video was never tuned to the piano.
+The field tuned it. Its notes sit on the
+peaks while the tones hold still and
+ride the tones when they move.
+Where does the fifth's slope end?
+The second theorem.
+Between two neighboring resonances, the
+largest term changes hands exactly once
+at their mediant.
+The mediant of 3 to 2 and 5 to 3 is 8 to
+5. Top plus top over bottom plus bottom.
+On the lattice, the two neighbors span a
+parallelogram and its far corner is
+their mediant.
+The interval where one term dominates is
+its cell.
+These cells are exactly the domains that
+Paul Ehrlich's harmonic entropy assigns
+to each fraction before smoothing.
+Raise the cutoff K and new peaks grow,
+each exactly on the border between two
+cells at their mediant.
+Each new peak gets a cell of its own and
+every border is a mediant again.
+And it never runs out.
+Zoom between two peaks, raise K, and a
+new peak rises at their mediant.
+8 to 5
+between it and 5 to 3, 13 to 8
+between those, 21 to 13.
+Every fraction has its peak as far down
+as you look.
+One problem remains, symmetry.
+Let's look at another ratio this time.
+Call the A the first tone and the ratio
+is 7 to 4, a seventh no piano has.
+Call the seventh the first and it is 4
+to 7.
+The sound is identical and so is the
+figure.
+But the field is not.
+Draw the field at row and at 1 over row
+on the same log scale.
+The two curves split at every peak.
+Swapping the tones multiplies each term
+by row.
+Can a weight undo it?
+The third theorem.
+Weight each term by the square root of
+row and the factor cancels.
+Among all powers of row, the square root
+is the only one that works.
+With that weight, the strength of every
+peak becomes exactly one over the square
+root of P * Q.
+That depends only on P * Q, James
+Tenney's measure of harmonic height from
+1984.
+Tome's and Darius can strengths,
+harmonic entropy cells, and Tenney's
+height were proposed separately.
+Here, all of them fall out of a single
+sum of reciprocal beats.
+The final test of an arithmetic
+construction is whether it scales.
+Add a third tone.
+Now there are two ratios, the second
+tones across and the thirds going back.
+Every relation is still a row of whole
+numbers, one per tone, so the same sum
+extends to any number of tones.
+Each resonance is now a line across the
+plane.
+Some lines belong to no pair at all.
+Along one of them, the two beats are
+equal.
+At the major triad, 4:5:6,
+10 lines cross at once, and the figure
+of all three stands still.
+The harmonoscope doesn't stop at pairs.
+It finds chords.
+Slide to 3:4:5
+and 14 lines cross, the tallest
+three-note chord on the plane.
+It is a major chord, too, D major with
+its fifth at the bottom.
+Not every chord stands as high.
+The minor triad, 10:12:15.
+Its numbers are bigger, and only six
+lines cross there.
+And the piano's major chord?
+Just off four to five to six on its
+slope.
+No line crosses it and its figure never
+settles.
+And the soundtrack?
+Every chord it struck in this video
+stands on this land.
+By taking the beat between two tones,
+capping each peak, and summing the
+reciprocals,
+one map of consonants.
+Consonants doesn't require a
+psychoacoustic model.
+The architecture of harmony is simply
+the geometry of arithmetic.
