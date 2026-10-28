@@ -1,7 +1,26 @@
 <script setup lang="ts">
+import { watch } from 'vue';
 import { useHarmonographStore } from '@/stores/harmonograph';
+import { useNotificationStore } from '@/stores/notification';
 
 const store = useHarmonographStore();
+const notify = useNotificationStore();
+
+const requireRenderedTrace = () => {
+    if (store.prerenderProgress > 0) return true;
+    notify.createNewItem({ type: 'info', message: 'Render first to enable playback.' });
+    return false;
+};
+
+const controlTitle = (action: string, enabledTitle: string) => {
+    if (store.ratio.isExact) return `${action} is unavailable for an exact ratio. Change one tone to enable it.`;
+    if (store.prerendering) return `${action} is unavailable while pre-rendering.`;
+    return enabledTitle;
+};
+
+watch(() => store.ratio.isExact, (isExact) => {
+    if (isExact) store.stopAnimating();
+});
 
 const seekToStart = () => {
     store.stopAnimating();
@@ -19,7 +38,7 @@ const stepTrace = (amount: number) => {
 };
 
 const playBackward = () => {
-    store.startAnimating(-1);
+    if (requireRenderedTrace()) store.startAnimating(-1);
 };
 
 const stop = () => {
@@ -27,10 +46,11 @@ const stop = () => {
 };
 
 const playForward = () => {
-    store.startAnimating(1);
+    if (requireRenderedTrace()) store.startAnimating(1);
 };
 
 const renderAll = () => {
+    if (!requireRenderedTrace()) return;
     store.stopAnimating();
     store.setTraceProgress(store.prerenderProgress);
 };
@@ -49,19 +69,19 @@ const prerender = () => {
         <fieldset :disabled="store.prerendering" class="trace-control-set">
             <div class="primary-controls-row">
                 <div class="trace-controls primary-trace-controls">
-                <button class="button is-light" type="button" title="Fast forward to start" aria-label="Fast forward to start" @click="seekToStart">
+                <button class="button is-light" type="button" :title="controlTitle('Seeking', 'Fast forward to start')" aria-label="Fast forward to start" :disabled="store.ratio.isExact" @click="seekToStart">
                     <fa icon="angles-left" />
                 </button>
-                <button class="button is-light" type="button" title="Play backwards" aria-label="Play backwards" @click="playBackward">
+                <button class="button is-light" type="button" :title="controlTitle('Backward playback', 'Play backwards')" aria-label="Play backwards" :disabled="store.ratio.isExact" @click="playBackward">
                     <fa icon="play" :rotation="180" />
                 </button>
-                <button class="button is-light" type="button" title="Stop trace" aria-label="Stop trace" @click="stop">
+                <button class="button is-light" type="button" :title="controlTitle('Stopping the trace', 'Stop trace')" aria-label="Stop trace" :disabled="store.ratio.isExact" @click="stop">
                     <fa icon="stop" />
                 </button>
-                <button class="button is-light" type="button" title="Play forwards" aria-label="Play forwards" @click="playForward">
+                <button class="button is-light" type="button" :title="controlTitle('Forward playback', 'Play forwards')" aria-label="Play forwards" :disabled="store.ratio.isExact" @click="playForward">
                     <fa icon="play" />
                 </button>
-                <button class="button is-light" type="button" title="Render full trace" aria-label="Render full trace" @click="renderAll">
+                <button class="button is-light" type="button" :title="controlTitle('Rendering the full trace', 'Render full trace')" aria-label="Render full trace" :disabled="store.ratio.isExact" @click="renderAll">
                     <fa icon="angles-right" />
                 </button>
                 </div>
@@ -79,8 +99,9 @@ const prerender = () => {
                         max="4"
                         step="0.01"
                         :value="store.playbackSpeed"
+                        :disabled="store.ratio.isExact"
                         aria-label="Playback speed"
-                        title="Controls how quickly the prepared trace is played"
+                        :title="controlTitle('Playback speed', 'Controls how quickly the prepared trace is played')"
                         @input="store.setPlaybackSpeed(Number(($event.target as HTMLInputElement).value))"
                     />
                 </div>
@@ -88,10 +109,10 @@ const prerender = () => {
 
             <div class="step-controls-row">
                 <div class="trace-controls step-trace-controls">
-                <button class="button is-small is-light" type="button" title="Step trace backward" aria-label="Step trace backward" @click="stepTrace(-store.stepSize)">
+                <button class="button is-small is-light" type="button" :title="store.prerendering ? 'Stepping the trace is unavailable while pre-rendering.' : 'Step trace backward'" aria-label="Step trace backward" @click="stepTrace(-store.stepSize)">
                     <fa icon="backward-step" />
                 </button>
-                <button class="button is-small is-light" type="button" title="Step trace forward" aria-label="Step trace forward" @click="stepTrace(store.stepSize)">
+                <button class="button is-small is-light" type="button" :title="store.prerendering ? 'Stepping the trace is unavailable while pre-rendering.' : 'Step trace forward'" aria-label="Step trace forward" @click="stepTrace(store.stepSize)">
                     <fa icon="forward-step" />
                 </button>
                 </div>
@@ -109,7 +130,7 @@ const prerender = () => {
                         step="0.001"
                         :value="store.stepSize"
                         aria-label="Step size"
-                        title="Controls how far the step buttons move through the trace"
+                        :title="store.prerendering ? 'Step size is unavailable while pre-rendering.' : 'Controls how far the step buttons move through the trace'"
                         @input="store.setStepSize(Number(($event.target as HTMLInputElement).value))"
                     />
                 </div>
@@ -130,6 +151,8 @@ const prerender = () => {
                     max="1"
                     step="0.001"
                     :value="store.traceProgress"
+                    :disabled="store.ratio.isExact"
+                    :title="controlTitle('Stroke progress', 'Choose the current stroke progress')"
                     aria-label="Stroke progress"
                     @input="seekTrace(Number(($event.target as HTMLInputElement).value))"
                 />
@@ -152,7 +175,7 @@ const prerender = () => {
 
         </fieldset>
 
-        <button class="button is-small is-light prerender-button" type="button" @click="prerender">
+        <button class="button is-small is-light prerender-button" type="button" :title="store.ratio.isExact ? 'Pre-rendering is unavailable for an exact ratio. Change one tone to enable it.' : store.prerendering ? 'Cancel the current pre-rendering operation.' : 'Prepare the trace for playback'" :disabled="store.ratio.isExact" @click="prerender">
             <fa v-if="store.prerendering" icon="stop" />
             <fa v-else icon="wand-magic-sparkles" />
             <span>{{ store.prerendering ? 'Cancel pre-render' : 'Pre-render' }}</span>
