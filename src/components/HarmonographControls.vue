@@ -43,6 +43,12 @@ const randomize = () => {
     notify.createNewItem({ type: 'info', message: 'Randomized a simple ratio near ' + `${top} : ${bottom}` });
 };
 
+const seekTrace = (value: number) => {
+    // Stop the RAF loop before accepting manual position changes.
+    store.animating = false;
+    store.setTraceProgress(value);
+};
+
 const toggleSound = () => {
     if (store.playing) {
         stopAudio();
@@ -126,9 +132,28 @@ onBeforeUnmount(() => {
             </div>
         </div>
 
+        <div class="field trace-progress mb-5">
+            <div class="mb-1 is-flex is-justify-content-space-between">
+                <label class="label" for="trace-progress">Stroke progress</label>
+                <span class="is-size-7 has-text-grey">
+                    {{ (store.traceProgress * p().tMax).toFixed(2) }} / {{ p().tMax.toFixed(2) }} s
+                </span>
+            </div>
+            <input
+                id="trace-progress"
+                class="trace-progress-slider"
+                type="range"
+                min="0"
+                max="1"
+                step="0.001"
+                :value="store.traceProgress"
+                @input="seekTrace(Number(($event.target as HTMLInputElement).value))"
+            />
+        </div>
+
         <div class="buttons">
             <button class="button is-small is-warning" @click="store.toggleAnimating()">
-                {{ store.animating ? 'Stop trace' : 'Trace animation' }}
+                {{ store.animating ? 'Pause trace' : 'Play trace' }}
             </button>
             <button class="button is-small is-light" @click="randomize()">
                 Randomize
@@ -150,5 +175,10 @@ onBeforeUnmount(() => {
 <style scoped>
 .harmonograph-controls {
     max-width: 480px;
+}
+
+.trace-progress-slider {
+    width: 100%;
+    accent-color: #48c78e;
 }
 </style>

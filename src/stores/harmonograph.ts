@@ -7,6 +7,7 @@ export const useHarmonographStore = defineStore('harmonographStore', () => {
     const params = ref<HarmonographParams>({ ...DEFAULT_PARAMS })
     const activePreset = ref<HarmonographPresetName | null>('fifth')
     const animating = ref(false)
+    const traceProgress = ref(1)
     const playing = ref(false)
 
     const ratio = computed(() => ratioInfo(params.value.freq1, params.value.freq2))
@@ -32,7 +33,12 @@ export const useHarmonographStore = defineStore('harmonographStore', () => {
         applyPreset('fifth')
     }
 
+    function setTraceProgress(value: number) {
+        traceProgress.value = Math.min(1, Math.max(0, value))
+    }
+
     function toggleAnimating() {
+        if (!animating.value && traceProgress.value >= 1) traceProgress.value = 0
         animating.value = !animating.value
     }
 
@@ -40,12 +46,14 @@ export const useHarmonographStore = defineStore('harmonographStore', () => {
         params,
         activePreset,
         animating,
+        traceProgress,
         playing,
         ratio,
         setParam,
         applyPartial,
         applyPreset,
         reset,
-        toggleAnimating
+        toggleAnimating,
+        setTraceProgress
     }
 })

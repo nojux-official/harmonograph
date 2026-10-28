@@ -94,7 +94,7 @@ function sampleFor(draft: boolean): Float32Array {
 }
 
 /** Draws an already-sampled figure in a single stroke. */
-function drawFigure(points: Float32Array) {
+function drawFigure(points: Float32Array, pointCount = points.length / 2) {
     const ctx = prepContext();
     if (!ctx) return;
     if (points.length < 4) return;
@@ -108,13 +108,19 @@ function drawFigure(points: Float32Array) {
     ctx.lineWidth = 1;
     ctx.lineJoin = 'round';
     ctx.beginPath();
-    for (let i = 0; i < points.length; i += 2) {
+    const end = Math.min(points.length, Math.max(0, pointCount * 2));
+    for (let i = 0; i < end; i += 2) {
         const x = cx + points[i]! * scale;
         const y = cy - points[i + 1]! * scale;
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
     }
     ctx.stroke();
+}
+
+function renderProgress(progress: number) {
+    const points = sampleFor(true);
+    drawFigure(points, Math.ceil(points.length / 2 * progress));
 }
 
 /** Coalesces static redraws to at most one per animation frame. */
@@ -126,7 +132,11 @@ function queueStaticRender(draft: boolean) {
             cancelAnimationFrame(rafId);
             rafId = 0;
         }
-        drawFigure(sampleFor(draft));
+        const points = sampleFor(draft);
+        const pointCount = store.traceProgress < 1
+            ? Math.ceil(points.length / 2 * store.traceProgress)
+            : points.length / 2;
+        drawFigure(points, pointCount);
     });
 }
 
@@ -179,7 +189,16 @@ function renderAnimated() {
 
     const frames = 240;
     const perFrame = Math.max(1, Math.ceil(total / frames));
-    let drawn = 0;
+    let drawn = Math.min(total, Math.floor(total * store.traceProgress));
+
+    for (let i = 0; i < drawn; i++) {
+        const x = cx + points[i * 2]! * scale;
+        const y = cy - points[i * 2 + 1]! * scale;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+    }
+    if (drawn > 0) ctx.stroke();
+    if (drawn >= total) return;
 
     const step = () => {
         const end = Math.min(total, drawn + perFrame);
@@ -193,6 +212,7 @@ function renderAnimated() {
         // so the trace is visible while the animation is running.
         ctx.stroke();
         drawn = end;
+        store.setTraceProgress(drawn / total);
         rafId = drawn < total ? requestAnimationFrame(step) : 0;
     };
 
@@ -219,8 +239,16 @@ onBeforeUnmount(() => {
 });
 
 watch(() => store.params, scheduleParamRender, { deep: true });
+watch(() => store.traceProgress, (progress) => {
+    if (!store.animating) renderProgress(progress);
+});
 watch(() => store.animating, (on) => {
-    on ? renderAnimated() : scheduleParamRender();
+    if (on) {
+        renderAnimated();
+        return;
+    }
+    cancelAnimation();
+    renderProgress(store.traceProgress);
 });
 </script>
 
