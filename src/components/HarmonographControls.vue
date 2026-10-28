@@ -14,7 +14,7 @@ const p = () => store.params;
 const ratioText = (): string => {
     const r = store.ratio;
     if (r.isExact) {
-        return `${r.p} : ${r.q} — exact ratio, the figure stands still`;
+        return `${r.p} : ${r.q} (exact ratio)`;
     }
     const turnTime = 1 / r.beat;
     return `≈ ${r.p} : ${r.q} · beat ${r.beat.toFixed(2)} Hz · one turn every ${turnTime.toFixed(2)} s`;
@@ -75,15 +75,6 @@ onBeforeUnmount(() => {
 
         <div class="notification is-info is-light mb-5 has-text-weight-medium">
             <span>{{ ratioText() }}</span>
-        </div>
-
-        <div class="field mb-5">
-            <div class="mb-1 is-flex is-justify-content-space-between">
-                <label class="label" for="freq2">Second tone</label>
-                <span class="is-size-7 has-text-grey">{{ p().freq2.toFixed(2) }} Hz</span>
-            </div>
-            <input id="freq2" class="input" type="range" min="110" max="880" step="0.01"
-                :value="p().freq2" @input="store.setParam('freq2', Number(($event.target as HTMLInputElement).value))" />
         </div>
 
         <div class="field mb-5">
